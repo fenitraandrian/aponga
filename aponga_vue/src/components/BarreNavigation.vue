@@ -43,7 +43,16 @@
     </nav>
 
     <div class="session">
-      <span v-if="nomAffiche" class="nom">{{ nomAffiche }}</span>
+      <RouterLink to="/notifications" class="lien lien-notif">
+        Notifications
+        <span v-if="nonLues > 0" class="pastille">{{ nonLues }}</span>
+      </RouterLink>
+      <div v-if="utilisateur" class="identite">
+        <div class="avatar-nav">{{ initialeUtilisateur }}</div>
+        <span class="nom">
+          {{ nomAffiche }}<template v-if="roles.length"> ({{ libellesRoles }})</template>
+        </span>
+      </div>
       <button class="bouton-deconnexion" @click="seDeconnecter">Se déconnecter</button>
     </div>
   </header>
@@ -52,13 +61,15 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
-import { moi, deconnexion } from '../services/api'
+import { moi, deconnexion , listerNotifications } from '../services/api'
 
 const router = useRouter()
 const route = useRoute()
 const utilisateur = ref(null)
 const permissions = ref([])
 const categorieOuverte = ref(null)
+const nonLues = ref(0)
+const roles = ref([])
 
 // Chaque catégorie regroupe des liens. Un lien n'apparaît que si l'utilisateur a la permission.
 const categories = computed(() => {
@@ -101,6 +112,8 @@ const categories = computed(() => {
         { to: '/admin/journal', label: 'Journal', visible: p.includes('journal.lire') },
         { to: '/admin/tarifs', label: 'Tarifs', visible: p.includes('paiements.gerer') },
         { to: '/admin/paiements', label: 'Paiements', visible: p.includes('paiements.gerer') },
+        { to: '/admin/parametres', label: 'Parametres', visible: p.includes('parametres.gerer') },
+        { to: '/admin/statistiques', label: 'Statistiques', visible: p.includes('statistiques.lire') },
       ],
     },
   ]
@@ -119,6 +132,15 @@ const nomAffiche = computed(() => {
   return nom || utilisateur.value.email
 })
 
+const initialeUtilisateur = computed(() => {
+  const base = utilisateur.value?.prenom || utilisateur.value?.email || '?'
+  return base.charAt(0).toUpperCase()
+})
+
+const libellesRoles = computed(() =>
+  roles.value.map((r) => r.libelle ?? r.nom ?? r.code ?? r).join(', ')
+)
+
 function basculer(titre) {
   categorieOuverte.value = categorieOuverte.value === titre ? null : titre
 }
@@ -126,6 +148,7 @@ function basculer(titre) {
 // Ferme le panneau dès qu'on change de page
 watch(
   () => route.fullPath,
+  chargerNonLues,
   () => {
     categorieOuverte.value = null
   }
@@ -136,10 +159,22 @@ function fermerSiDehors(evenement) {
   if (!evenement.target.closest('.categorie')) categorieOuverte.value = null
 }
 
+async function chargerNonLues() {
+  try {
+    const donnees = await listerNotifications()
+    nonLues.value = donnees.nonLues
+  } catch {
+    nonLues.value = 0
+  }
+}
+
 onMounted(async () => {
   document.addEventListener('click', fermerSiDehors)
+  chargerNonLues()
   try {
     const donnees = await moi()
+    roles.value = donnees.roles ?? []
+    listerNotifications().then((d) => (nonLues.value = d.nonLues)).catch(() => {})
     utilisateur.value = donnees.utilisateur
     permissions.value = donnees.permissions
   } catch {
@@ -271,6 +306,38 @@ async function seDeconnecter() {
 }
 
 .logo { height: 80px; width: auto; border-radius: 6px; display: block; }
+
+.pastille {
+  margin-left: 6px;
+  background: #b00020;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-nav {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--couleur-principale);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.nom {
+  color: #f8f8f8;
+  font-size: 0.9rem;
+}
 
 @media (max-width: 720px) {
   .barre-navigation {

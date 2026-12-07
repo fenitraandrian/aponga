@@ -1,4 +1,5 @@
 import { pool } from '../db.js'
+import { lireParametre } from './parametres.js'
 
 // Écrit une ligne dans le journal
 export async function enregistrerAction({ idUtilisateur, methode, route, statut, details, ip }) {
@@ -41,4 +42,30 @@ export async function listerJournal({ du, au, methode, entite, utilisateur, page
 export async function listerEntites() {
   const { rows } = await pool.query('SELECT DISTINCT entite FROM journal_activite ORDER BY entite')
   return rows.map((r) => r.entite)
+}
+
+// Supprime les entrées plus anciennes que la durée de conservation. La valeur 0 désactive la purge.
+export async function purgerJournal() {
+  const mois = (await lireParametre('journal_conservation_mois')) ?? 0
+  if (mois <= 0) return 0
+
+  const { rowCount } = await pool.query(
+    `DELETE FROM journal_activite
+      WHERE cree_le < NOW() - ($1::int * INTERVAL '1 month')`,
+    [mois]
+  )
+  return rowCount
+}
+
+// Lance la purge au démarrage, puis une fois par jour
+export function demarrerPurgeJournal() {
+  const executer = () =>
+    purgerJournal()
+      .then((n) => {
+        if (n) console.log(`Journal : ${n} entrée(s) purgée(s).`)
+      })
+      .catch((err) => console.error('Purge du journal :', err))
+
+  executer()
+  setInterval(executer, 24 * 60 * 60 * 1000)
 }

@@ -658,3 +658,119 @@ INSERT INTO type_abonnement (libelle, duree_jours) VALUES
   ('Mensuel', 30),
   ('Trimestriel', 90)
 ON CONFLICT (libelle) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS notification (
+  id SERIAL PRIMARY KEY,
+  id_utilisateur INTEGER NOT NULL REFERENCES utilisateur(id) ON DELETE CASCADE,
+  type VARCHAR(50) NOT NULL,
+  message TEXT NOT NULL,
+  lien VARCHAR(255),
+  lue BOOLEAN NOT NULL DEFAULT FALSE,
+  cree_le TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notification_utilisateur
+  ON notification(id_utilisateur, lue);
+
+CREATE OR REPLACE FUNCTION notifier_validation_depot() RETURNS trigger AS $$
+DECLARE
+  destinataire INTEGER;
+  titre_exercice TEXT;
+BEGIN
+  IF NEW.statut IS DISTINCT FROM OLD.statut AND NEW.statut IN ('valide', 'rejete') THEN
+    SELECT m.id_utilisateur INTO destinataire FROM membre m WHERE m.id = NEW.id_membre;
+    SELECT c.titre INTO titre_exercice FROM consigne c WHERE c.id = NEW.id_consigne;
+
+    INSERT INTO notification (id_utilisateur, type, message, lien)
+    VALUES (
+      destinataire,
+      'validation_depot',
+      CASE
+        WHEN NEW.statut = 'valide'
+          THEN 'Votre exercice « ' || titre_exercice || ' » a été validé (note : ' || NEW.note || '/20).'
+        ELSE 'Votre exercice « ' || titre_exercice || ' » a été rejeté. Consultez le commentaire.'
+      END,
+      '/mes-exercices'
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_notifier_validation_depot ON depot;
+CREATE TRIGGER trg_notifier_validation_depot
+AFTER UPDATE ON depot
+FOR EACH ROW EXECUTE FUNCTION notifier_validation_depot();
+
+ALTER TABLE notification
+  ADD COLUMN IF NOT EXISTS email_envoye BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Les notifications déjà existantes ne doivent pas partir par e-mail
+UPDATE notification SET email_envoye = TRUE;
+
+ALTER TABLE notification ADD COLUMN IF NOT EXISTS auteur VARCHAR(150);
+
+CREATE OR REPLACE FUNCTION notifier_validation_depot() RETURNS trigger AS $$
+DECLARE
+  destinataire INTEGER;
+  titre_exercice TEXT;
+  nom_auteur TEXT;
+BEGIN
+  IF NEW.statut IS DISTINCT FROM OLD.statut AND NEW.statut IN ('valide', 'rejete') THEN
+    SELECT m.id_utilisateur INTO destinataire FROM membre m WHERE m.id = NEW.id_membre;
+    SELECT c.titre INTO titre_exercice FROM consigne c WHERE c.id = NEW.id_consigne;
+    SELECT u.prenom || ' ' || u.nom INTO nom_auteur FROM utilisateur u WHERE u.id = NEW.valide_par;
+
+    INSERT INTO notification (id_utilisateur, type, message, lien, auteur)
+    VALUES (
+      destinataire,
+      'validation_depot',
+      CASE
+        WHEN NEW.statut = 'valide'
+          THEN 'a validé votre exercice « ' || titre_exercice || ' ». Note : ' || NEW.note || '/20.'
+        ELSE 'a demandé une correction de votre exercice « ' || titre_exercice || ' ». Consultez le commentaire.'
+      END,
+      '/mes-exercices',
+      nom_auteur
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION notifier_depot_soumis() RETURNS trigger AS $$
+DECLARE
+  id_user_enseignant INTEGER;
+  titre_exercice TEXT;
+  nom_apprenant TEXT;
+BEGIN
+  SELECT m.id_utilisateur, c.titre
+    INTO id_user_enseignant, titre_exercice
+    FROM consigne c
+    JOIN seance s ON s.id = c.id_seance
+    JOIN membre m ON m.id = s.id_enseignant
+   WHERE c.id = NEW.id_consigne;
+
+  SELECT u.prenom || ' ' || u.nom
+    INTO nom_apprenant
+    FROM membre m
+    JOIN utilisateur u ON u.id = m.id_utilisateur
+   WHERE m.id = NEW.id_membre;
+
+  IF id_user_enseignant IS NOT NULL THEN
+    INSERT INTO notification (id_utilisateur, type, message, lien, auteur)
+    VALUES (
+      id_user_enseignant,
+      'depot_a_valider',
+      'a déposé l''exercice « ' || titre_exercice || ' » (version ' || NEW.numero_version || ').',
+      '/exercices/a-valider',
+      nom_apprenant
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_notifier_depot_soumis ON depot;
+CREATE TRIGGER trg_notifier_depot_soumis
+AFTER INSERT ON depot
+FOR EACH ROW EXECUTE FUNCTION notifier_depot_soumis();

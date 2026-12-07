@@ -25,6 +25,12 @@ import soldesRouter from './routes/soldes.js'
 import journalRouter from './routes/journal.js'
 import { journaliserActions } from './middlewares/journaliser.js'
 import paiementsRouter from './routes/paiements.js'
+import notificationsRouter from './routes/notifications.js'
+import { demarrerEnvoiEmails } from './services/emails.js'
+import parametresRouter from './routes/parametres.js'
+import statistiquesRouter from './routes/statistiques.js'
+import { demarrerPurgeJournal } from './services/journal.js'
+import tableauBordRouter from './routes/tableauBord.js';
 
 const app = express()
 
@@ -60,9 +66,14 @@ app.use('/api/essai', essaiRouter)
 app.use('/api/soldes', soldesRouter)
 app.use('/api/journal', journalRouter)
 app.use('/api/paiements', paiementsRouter)
-
+app.use('/api/notifications', notificationsRouter)
+app.use('/api/parametres', parametresRouter)
+app.use('/api/statistiques', statistiquesRouter)
+app.use('/api/tableau-de-bord', tableauBordRouter);
 
 const port = process.env.PORT || 3000
 app.listen(port, () => {
   console.log(`Back-end démarré sur http://localhost:${port}`)
 })
+demarrerEnvoiEmails()
+demarrerPurgeJournal()

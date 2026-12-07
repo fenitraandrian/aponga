@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
 import { ErreurMetier } from './pedagogie.js'
 import { abonnementActif } from './abonnements.js'
+import { lireParametre } from './parametres.js'
 
 const SELECTION_INSCRITS = `
   SELECT i.id, i.id_membre, i.date_inscription, i.inscrit_par,
@@ -127,13 +128,21 @@ export async function inscrire(idSeance, idMembre, idAuteur) {
 
 // Désinscription possible seulement avant le début, et rend une séance au solde
 export async function desinscrire(idSeance, idMembre) {
+  const delaiHeures = (await lireParametre('desinscription_delai_heures')) ?? 0
+
   const seance = await pool.query(
-    'SELECT (date_debut > NOW()) AS a_venir FROM seance WHERE id = $1',
-    [idSeance]
+    `SELECT (date_debut > NOW() + ($2::int * INTERVAL '1 hour')) AS a_venir
+       FROM seance WHERE id = $1`,
+    [idSeance, delaiHeures]
   )
   if (!seance.rows[0]) throw new ErreurMetier(404, 'Séance introuvable.')
   if (!seance.rows[0].a_venir) {
-    throw new ErreurMetier(409, 'La séance a déjà commencé : désinscription impossible.')
+    throw new ErreurMetier(
+      409,
+      delaiHeures > 0
+        ? `Désinscription impossible : elle doit être faite au moins ${delaiHeures} h avant la séance.`
+        : 'La séance a déjà commencé : désinscription impossible.'
+    )
   }
 
   const client = await pool.connect()
