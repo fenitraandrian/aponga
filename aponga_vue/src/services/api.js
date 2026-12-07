@@ -1,4 +1,5 @@
-const URL_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+export const URL_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+// const URL_BASE = import.meta.env.VITE_  API_URL ?? 'http://localhost:3000'
 
 async function appeler(chemin, { methode = 'POST', corps } = {}) {
   let reponse
@@ -22,7 +23,7 @@ async function appeler(chemin, { methode = 'POST', corps } = {}) {
 
 
 export const connexion = (email, motDePasse) =>
-  appeler('/api/auth/connexion', { corps: { email, motDePasse } })
+  appeler('/api/auth/connexion', {  methode: 'POST', corps: { email, motDePasse } })
 
 export const inscription = (donnees) => appeler('/api/auth/inscription', { corps: donnees })
 
@@ -285,3 +286,95 @@ export const modifierSolde = (idMembre, idNiveau, solde) =>
 export const supprimerSolde = (idMembre, idNiveau) =>
   appeler(`/api/soldes/${idMembre}/${idNiveau}`, { methode: 'DELETE' })
 // MODIFICATION : fin
+
+export const listerJournal = (params) => {
+  const parametres = new URLSearchParams(params)
+  return appeler(`/api/journal?${parametres.toString()}`, { methode: 'GET' })
+}
+
+export const listerEntitesJournal = () =>
+  appeler('/api/journal/entites', { methode: 'GET' })
+
+export function listerMembresPaiement() {
+  return appeler('/api/paiements/membres', { methode: 'GET' })
+}
+
+export function listerNiveauxTarifs() {
+  return appeler('/api/paiements/niveaux', { methode: 'GET' })
+}
+
+export function definirTarifNiveau(idNiveau, prix) {
+  return appeler(`/api/paiements/tarifs/${idNiveau}`, { methode: 'PUT', corps: { prix } })
+}
+
+export function listerPaiements(idMembre = null) {
+  const requete = idMembre ? `?membre=${idMembre}` : ''
+  return appeler(`/api/paiements${requete}`, { methode: 'GET' })
+}
+
+// export function enregistrerPaiement({ id_membre, id_niveau, montant }) {
+//   return appeler('/api/paiements', {
+//     methode: 'POST',
+//     corps: { id_membre, id_niveau, montant },
+//   })
+// }
+
+export function listerTypesAbonnement() {
+  return appeler('/api/paiements/types', { methode: 'GET' })
+}
+
+export function enregistrerPaiement({ id_membre, id_niveau, montant, id_type_abonnement }) {
+  return appeler('/api/paiements', {
+    methode: 'POST',
+    corps: { id_membre, id_niveau, montant, id_type_abonnement },
+  })
+}
+
+export function listerNotifications() {
+  return appeler('/api/notifications', { methode: 'GET' })
+}
+
+export function marquerNotificationLue(id) {
+  return appeler(`/api/notifications/${id}/lu`, { methode: 'PUT' })
+}
+
+export function marquerToutesNotificationsLues() {
+  return appeler('/api/notifications/tout-lu', { methode: 'PUT' })
+}
+
+export function listerParametres() {
+  return appeler('/api/parametres', { methode: 'GET' })
+}
+
+export function modifierParametre(cle, valeur) {
+  return appeler(`/api/parametres/${cle}`, { methode: 'PUT', corps: { valeur } })
+}
+
+export function listerEffectifs() {
+  return appeler('/api/statistiques/effectifs', { methode: 'GET' })
+}
+
+export function listerSeancesStats(du, au) {
+  return appeler(`/api/statistiques/seances?du=${du}&au=${au}`, { methode: 'GET' })
+}
+
+export function listerFinancesStats(du, au) {
+  return appeler(`/api/statistiques/finances?du=${du}&au=${au}`, { methode: 'GET' })
+}
+
+// Ouvre le téléchargement CSV dans un nouvel onglet
+export function urlExportEtat(etat, du, au) {
+  return `${URL_BASE}/api/statistiques/export/${etat}?du=${du}&au=${au}`
+}
+
+export function urlExportPdf(etat, du, au) {
+  return `${URL_BASE}/api/statistiques/pdf/${etat}?du=${du}&au=${au}`
+}
+
+export function listerIndicateurs() {
+  return appeler('/api/tableau-de-bord/indicateurs', { methode: 'GET' })
+}
+
+export function monTableau() {
+  return appeler('/api/tableau-de-bord/mon-tableau', { methode: 'GET' })
+}
