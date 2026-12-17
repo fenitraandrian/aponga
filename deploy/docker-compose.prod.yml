@@ -1,0 +1,60 @@
+services:
+  aponga-vue:
+    build:
+      context: ../aponga_vue
+      dockerfile: Dockerfile
+    container_name: aponga-vue
+    restart: unless-stopped
+    networks:
+      - aponga-internal
+
+  aponga-back:
+    build:
+      context: ../back-end
+      dockerfile: Dockerfile.prod
+    container_name: aponga-back
+    restart: unless-stopped
+    env_file:
+      - ../.env.prod
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@aponga-db:5432/${POSTGRES_DB}
+      FRONT_URL: https://lms-aponga.levitation.mg
+      PORT: 3000
+      NODE_ENV: production
+    depends_on:
+      aponga-db:
+        condition: service_healthy
+    volumes:
+      - aponga_uploads:/app/src/uploads
+    networks:
+      - aponga-internal
+
+  aponga-db:
+    image: postgres:15-alpine
+    container_name: aponga-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - aponga_pgdata:/var/lib/postgresql/data
+      - ../db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - aponga-internal
+
+volumes:
+  aponga_pgdata:
+  aponga_uploads:
+
+networks:
+  aponga-internal:
+    name: aponga-internal
+    driver: bridge
