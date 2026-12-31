@@ -144,6 +144,7 @@ async function annuler(idSeance) {
             </div>
             <!-- (suivi de cours, T14) -->
             <RouterLink :to="`/seances/${i.id}/exercices`">Exercices</RouterLink>
+            <RouterLink :to="`/mes-seances/${i.id}/quiz`">Quiz</RouterLink>
             <RouterLink :to="`/mes-seances/${i.id}/contenus`">Contenus</RouterLink>
           </li>
         </ul>

@@ -9,6 +9,7 @@ import {
   modifierSeance,
   supprimerSeance,
   listerEnseignants,
+  archiverSeance ,
 } from '../services/seances.js'
 import { repondreErreur, idValide } from '../http/outils.js'
 
@@ -76,16 +77,27 @@ router.put('/:id', autoriser('seances.gerer'), async (req, res) => {
 })
 
 // DELETE /api/seances/:id
-router.delete('/:id', autoriser('seances.gerer'), async (req, res) => {
-  const id = idValide(req.params.id)
-  if (!id) return res.status(400).json({ message: 'Identifiant invalide.' })
+// router.delete('/:id', autoriser('seances.gerer'), async (req, res) => {
+//   const id = idValide(req.params.id)
+//   if (!id) return res.status(400).json({ message: 'Identifiant invalide.' })
+//   try {
+//     const supprimee = await supprimerSeance(id)
+//     if (!supprimee) return res.status(404).json({ message: 'Séance introuvable.' })
+//     res.json({ message: 'Séance supprimée.' })
+//   } catch (err) {
+//     repondreErreur(res, err)
+//   }
+// })
+
+router.post('/:id/archivage', authentifier, autoriser('seances.gerer'), async (req, res) => {
+  const id = idValide(req.params.id);
+  if (!id) return res.status(400).json({ message: 'Séance invalide.' });
   try {
-    const supprimee = await supprimerSeance(id)
-    if (!supprimee) return res.status(404).json({ message: 'Séance introuvable.' })
-    res.json({ message: 'Séance supprimée.' })
+    await archiverSeance(id);
+    res.json({ ok: true });
   } catch (err) {
-    repondreErreur(res, err)
+    repondreErreur(res, err);
   }
-})
+});
 
 export default router

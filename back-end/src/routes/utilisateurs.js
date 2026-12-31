@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { pool } from '../db.js'
 import { authentifier } from '../middlewares/authentifier.js'
 import { autoriser } from '../middlewares/autoriser.js'
+import { affecterNiveauParDefaut } from '../services/niveauDefaut.js'
 
 const router = Router()
 
@@ -64,6 +65,10 @@ router.put('/:id/roles', authentifier, autoriser('roles.gerer'), async (req, res
           [idMembre, role.id, req.utilisateur.id]
         )
       }
+      if (codes.includes('apprenant')) {
+        await affecterNiveauParDefaut(client, idMembre)
+      }
+
       await client.query('COMMIT')
     } catch (err) {
       await client.query('ROLLBACK')

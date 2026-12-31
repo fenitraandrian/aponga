@@ -109,8 +109,8 @@ async function creerCompte() {
     erreur.value = 'Le nom et le prénom sont obligatoires.'
     return
   }
-  if (!f.email.trim() && !f.telephone.trim()) {
-    erreur.value = 'Renseignez au moins une adresse e-mail ou un numéro de téléphone.'
+  if (!f.email.trim()) {
+    erreur.value = 'L\'adresse e-mail est obligatoire.'
     return
   }
   if (f.motDePasse.length < 8) {

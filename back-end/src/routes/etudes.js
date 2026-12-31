@@ -56,7 +56,7 @@ router.post('/', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const etude = await creerEtude(corps)
+    const etude = await creerEtude(corps, req.utilisateur.id)
     res.status(201).json({ etude })
   } catch (err) {
     repondreErreur(res, err)
@@ -73,7 +73,7 @@ router.put('/:id', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const etude = await modifierEtude(id, corps)
+    const etude = await modifierEtude(id , req.utilisateur.id, corps)
     if (!etude) return res.status(404).json({ message: 'Étude introuvable.' })
     res.json({ etude })
   } catch (err) {
@@ -87,7 +87,7 @@ router.delete('/:id', autoriser('pedagogie.gerer'), async (req, res) => {
   if (!id) return res.status(400).json({ message: 'Identifiant invalide.' })
 
   try {
-    const supprimee = await supprimerEtude(id)
+    const supprimee = await supprimerEtude(id, req.utilisateur.id)
     if (!supprimee) return res.status(404).json({ message: 'Étude introuvable.' })
     res.json({ message: 'Étude supprimée.' })
   } catch (err) {
@@ -105,7 +105,7 @@ router.post('/:id/versions', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const version = await creerVersion(id, corps)
+    const version = await creerVersion(id , req.utilisateur.id, corps)
     if (!version) return res.status(404).json({ message: 'Étude introuvable.' })
     res.status(201).json({ version })
   } catch (err) {
@@ -124,7 +124,7 @@ router.put('/versions/:idVersion', autoriser('pedagogie.gerer'), async (req, res
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const version = await modifierVersion(idVersion, corps)
+    const version = await modifierVersion(idVersion , req.utilisateur.id, corps)
     if (!version) return res.status(404).json({ message: 'Version introuvable.' })
     res.json({ version })
   } catch (err) {
@@ -151,7 +151,7 @@ router.delete('/versions/:idVersion', autoriser('pedagogie.gerer'), async (req, 
   if (!idVersion) return res.status(400).json({ message: 'Identifiant invalide.' })
 
   try {
-    const supprimee = await supprimerVersionEtude(idVersion)
+    const supprimee = await supprimerVersionEtude(idVersion, req.utilisateur.id)
     if (!supprimee) return res.status(404).json({ message: 'Version introuvable.' })
     res.json({ message: 'Version supprimée.' })
   } catch (err) {

@@ -68,6 +68,9 @@ const router = createRouter({
     { path: '/admin/parametres', component: () => import('../views/admin/ParametresView.vue') },
 
     { path: '/admin/statistiques', component: () => import('../views/admin/StatistiquesView.vue') },
+
+    { path: '/mes-seances/:id/quiz', component: () => import('../views/apprenants/QuizSeanceView.vue') },
+
   ],
 })
 

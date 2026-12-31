@@ -49,6 +49,16 @@ et ainsi que toutes les enseignants avec les unites(entre parenthese le niveau) 
 
 7-quizz(1 ou plusieurs) pour chaque seance.
 
+---------------
+Suggestions pour améliorer l'application
+Présence aux séances : la table presence_seance existe déjà (elle apparaît dans les clés étrangères). Le formateur pourrait cocher les présents depuis la séance.
+Annulation de séance : le formateur annule, les inscrits sont prévenus par notification et e-mail, et la séance est restituée dans leur solde.
+Rappel avant séance : un e-mail la veille, pour les apprenants inscrits.
+Reçu de paiement en PDF : l'apprenant télécharge un reçu depuis son historique de paiements.
+Attestation de fin de niveau : un PDF généré par le serveur, à partir des présences et des notes validées.
+Recherche globale : une barre en haut de page pour retrouver un apprenant, une formation ou une séance.
+Rappel d'échéance d'abonnement : tu l'avais retiré, mais il pourrait revenir sous forme de notification, sans paramètre à configurer.
+
 ...>>> Ty aza adino
 Nous sommes des forces de propositions : 
 tu devrait inventer et proposer qqch pour ameliorer ca : 

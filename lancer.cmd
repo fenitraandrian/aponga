@@ -23,12 +23,12 @@ docker compose up -d <nom_conteneur>
 docker compose up -d back
 
 @REM  pour executer une requette dans docker >>powershell
-Get-Content back-end\sql\migrations\021_abonnements.sql | docker compose exec -T db psql -U postgres -d aponga
+Get-Content back-end\sql\migrations\031_achat_cours.sql | docker compose exec -T db psql -U postgres -d aponga
 
 @REM  pour appliquer le lancement d'un script avec l'encoding 
 $OutputEncoding = [System.Text.Encoding]::UTF8
-Get-Content -Encoding utf8 back-end/sql/migrations/027_parametres.sql | docker compose exec -T db psql -U postgres -d aponga
-Get-Content -Encoding utf8 back-end/sql/16_parametres_permissions.sql | docker compose exec -T db psql -U postgres -d aponga
+Get-Content -Encoding utf8 back-end/sql/migrations/031_achat_cours.sql | docker compose exec -T db psql -U postgres -d aponga
+Get-Content -Encoding utf8 back-end/sql/migrations/028_quiz.sql | docker compose exec -T db psql -U postgres -d aponga
 
 @REM  commande pour purger quelques lignes (SQL)
 @REM  Vieillis quelques entrées :
@@ -36,3 +36,6 @@ UPDATE journal_activite SET cree_le = NOW() - INTERVAL '3 months' WHERE id IN (S
 
 @REM  Mets la durée à 1 mois : 
 UPDATE parametre SET valeur = '1' WHERE cle = 'journal_conservation_mois';
+
+@REM pour rechercher le fichier qui contient ce mot 
+Get-ChildItem back-end/src -Recurse -Filter *.js | Select-String "INSERT INTO membre"
