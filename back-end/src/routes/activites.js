@@ -42,7 +42,7 @@ router.post('/', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const activite = await creerActivite(corps)
+    const activite = await creerActivite(corps, req.utilisateur.id)
     res.status(201).json({ activite })
   } catch (err) {
     repondreErreur(res, err)
@@ -59,7 +59,7 @@ router.put('/:id', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const activite = await modifierActivite(id, corps)
+    const activite = await modifierActivite(id,req.utilisateur.id, corps)
     if (!activite) return res.status(404).json({ message: 'Activité introuvable.' })
     res.json({ activite })
   } catch (err) {
@@ -74,7 +74,7 @@ router.delete('/:id', autoriser('pedagogie.gerer'), async (req, res) => {
 
   try {
     // Refusé (409) si l'activité a des versions
-    const supprimee = await supprimerActivite(id)
+    const supprimee = await supprimerActivite(id, req.utilisateur.id)
     if (!supprimee) return res.status(404).json({ message: 'Activité introuvable.' })
     res.json({ message: 'Activité supprimée.' })
   } catch (err) {
@@ -92,7 +92,7 @@ router.post('/:id/versions', autoriser('pedagogie.gerer'), async (req, res) => {
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const version = await creerVersionActivite(id, corps)
+    const version = await creerVersionActivite(id,req.utilisateur.id, corps)
     if (!version) return res.status(404).json({ message: 'Activité introuvable.' })
     res.status(201).json({ version })
   } catch (err) {
@@ -111,7 +111,7 @@ router.put('/versions/:idVersion', autoriser('pedagogie.gerer'), async (req, res
   if (erreurs.length) return res.status(400).json({ message: erreurs.join(' ') })
 
   try {
-    const version = await modifierVersionActivite(idVersion, corps)
+    const version = await modifierVersionActivite(idVersion,req.utilisateur.id, corps)
     if (!version) return res.status(404).json({ message: 'Version introuvable.' })
     res.json({ version })
   } catch (err) {
@@ -152,7 +152,7 @@ router.delete('/versions/:idVersion', autoriser('pedagogie.gerer'), async (req, 
   if (!idVersion) return res.status(400).json({ message: 'Identifiant invalide.' })
 
   try {
-    const supprimee = await supprimerVersionActivite(idVersion)
+    const supprimee = await supprimerVersionActivite(idVersion, req.utilisateur.id)
     if (!supprimee) return res.status(404).json({ message: 'Version introuvable.' })
     res.json({ message: 'Version supprimée.' })
   } catch (err) {

@@ -12,6 +12,7 @@ import {
 import { authentifier } from '../middlewares/authentifier.js'
 import { permissionsDeLUtilisateur ,rolesDeLUtilisateur } from '../services/permissions.js'
 import { enregistrerAction } from '../services/journal.js'
+import { affecterNiveauParDefaut } from '../services/niveauDefaut.js'
 
 const router = Router()
 
@@ -70,7 +71,6 @@ router.post('/inscription', async (req, res) => {
     //   [rows[0].id, ID_ORGANISATION]
     // )
 
-    // MODIFICATION : début (rôle apprenant par défaut à l'inscription)
     const membre = await client.query(
       'INSERT INTO membre (id_utilisateur, id_organisation) VALUES ($1, $2) RETURNING id',
       [rows[0].id, ID_ORGANISATION]
@@ -81,7 +81,8 @@ router.post('/inscription', async (req, res) => {
        VALUES ($1, (SELECT id FROM role WHERE code = 'apprenant'))`,
       [membre.rows[0].id]
     )
-    // MODIFICATION : fin
+
+    await affecterNiveauParDefaut(client, membre.rows[0].id)
 
     await client.query('COMMIT')
     res.status(201).json({ utilisateur: rows[0] })

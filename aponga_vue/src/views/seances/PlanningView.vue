@@ -35,7 +35,7 @@
         </div>
         <span v-if="peutGerer" class="actions">
           <button type="button" @click="modifier(seance)">Modifier</button>
-          <button type="button" @click="supprimer(seance)">Supprimer</button>
+          <button type="button" @click="archiver(seance)">Supprimer</button>
         </span>
       </li>
     </ul>
@@ -102,7 +102,7 @@ import {
   listerSeances,
   creerSeance,
   modifierSeance,
-  supprimerSeance,
+  archiverSeance,
   listerEtudes,
   listerEnseignantsSeance,
 } from '../../services/api'
@@ -242,20 +242,26 @@ async function enregistrer() {
   }
 }
 
-async function supprimer(seance) {
-  if (!window.confirm(`Supprimer la séance de ${seance.unite} du ${formaterDate(seance.date_debut)} ?`)) {
+// MODIFICATION : début (archivage)
+async function archiver(seance) {
+  const quand = formaterDate(seance.date_debut)
+  if (!window.confirm(
+    `Archiver la séance de ${seance.unite} du ${quand} ?\n` +
+    `Elle disparaîtra de l'administration. Les apprenants gardent leur historique.`
+  )) {
     return
   }
   erreur.value = ''
   message.value = ''
   try {
-    await supprimerSeance(seance.id)
-    message.value = 'Séance supprimée.'
+    await archiverSeance(seance.id)
+    message.value = 'Séance archivée.'
     await charger()
   } catch (err) {
     erreur.value = err.message
   }
 }
+// MODIFICATION : fin (archivage)
 </script>
 
 <style scoped>

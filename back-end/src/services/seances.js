@@ -157,3 +157,61 @@ export async function listerEnseignants() {
   )
   return rows
 }
+
+// début (archivage)
+// Une séance est « validée » pour un apprenant si elle est passée
+// et que tous ses exercices ont un dépôt validé.
+const NON_VALIDEE_SQL = `
+  NOT (
+    s.date_debut + (s.duree_minutes * INTERVAL '1 minute') <= NOW()
+    AND NOT EXISTS (
+      SELECT 1 FROM consigne c
+       WHERE c.id_seance = s.id
+         AND NOT EXISTS (
+           SELECT 1 FROM depot d
+            WHERE d.id_consigne = c.id
+              AND d.id_membre = i.id_membre
+              AND d.statut = 'valide'
+         )
+    )
+  )`;
+
+export async function archiverSeance(idSeance) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const seance = await client.query(
+      'SELECT id, archivee_le FROM seance WHERE id = $1 FOR UPDATE',
+      [idSeance]
+    );
+    if (!seance.rows[0]) throw new ErreurMetier(404, 'Séance introuvable.');
+    if (seance.rows[0].archivee_le) throw new ErreurMetier(409, 'Cette séance est déjà archivée.');
+
+    const bloquants = await client.query(
+      `SELECT u.prenom, u.nom
+         FROM inscription_seance i
+         JOIN seance s ON s.id = i.id_seance
+         JOIN membre m ON m.id = i.id_membre
+         JOIN utilisateur u ON u.id = m.id_utilisateur
+        WHERE i.id_seance = $1 AND ${NON_VALIDEE_SQL}`,
+      [idSeance]
+    );
+    if (bloquants.rows.length) {
+      const noms = bloquants.rows.map((r) => `${r.prenom} ${r.nom}`).join(', ');
+      throw new ErreurMetier(
+        409,
+        `Séance non archivable : ${bloquants.rows.length} apprenant(s) n'ont pas encore validé (${noms}).`
+      );
+    }
+
+    await client.query('UPDATE seance SET archivee_le = NOW() WHERE id = $1', [idSeance]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+// MODIFICATION : fin (archivage)

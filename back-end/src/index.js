@@ -31,6 +31,8 @@ import parametresRouter from './routes/parametres.js'
 import statistiquesRouter from './routes/statistiques.js'
 import { demarrerPurgeJournal } from './services/journal.js'
 import tableauBordRouter from './routes/tableauBord.js';
+import quizRouter from './routes/quiz.js';
+import achatsRouter from './routes/achats.js'
 
 const app = express()
 
@@ -70,6 +72,8 @@ app.use('/api/notifications', notificationsRouter)
 app.use('/api/parametres', parametresRouter)
 app.use('/api/statistiques', statistiquesRouter)
 app.use('/api/tableau-de-bord', tableauBordRouter);
+app.use('/api/quiz', quizRouter);
+app.use('/api/achats', achatsRouter)
 
 const port = process.env.PORT || 3000
 app.listen(port, () => {

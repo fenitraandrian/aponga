@@ -115,7 +115,8 @@ export const listerSeances = (du, au) => {
 export const trouverSeance = (id) => appeler(`/api/seances/${id}`, { methode: 'GET' })
 export const creerSeance = (corps) => appeler('/api/seances', { corps })
 export const modifierSeance = (id, corps) => appeler(`/api/seances/${id}`, { methode: 'PUT', corps })
-export const supprimerSeance = (id) => appeler(`/api/seances/${id}`, { methode: 'DELETE' })
+// export const supprimerSeance = (id) => appeler(`/api/seances/${id}`, { methode: 'DELETE' })
+export const archiverSeance = (id) => appeler(`/api/seances/${id}/archivage`)
 
 export const listerEnseignantsSeance = () => appeler('/api/seances/enseignants', { methode: 'GET' })
 
@@ -378,3 +379,13 @@ export function listerIndicateurs() {
 export function monTableau() {
   return appeler('/api/tableau-de-bord/mon-tableau', { methode: 'GET' })
 }
+
+// MODIFICATION : début
+export function quizDeLaSeance(idSeance) {
+  return appeler(`/api/quiz/seance/${idSeance}`, { methode: 'GET' })
+}
+
+export function soumettreQuiz(idQuiz, reponses) {
+  return appeler(`/api/quiz/${idQuiz}/reponses`, { corps: { reponses } })
+}
+// MODIFICATION : fin

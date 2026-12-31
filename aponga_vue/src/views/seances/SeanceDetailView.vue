@@ -33,8 +33,8 @@
       </section>
 
       <RouterLink :to="`/seances/${seance.id}/exercices`">Exercices de la séance</RouterLink>
-      
-      <section v-if="peutGerer && aVenir && !complete">
+
+      <!-- <section v-if="peutGerer && aVenir && !complete">
         <h2>Inscrire un apprenant</h2>
         <input v-model="recherche" placeholder="Rechercher un apprenant" />
         <div class="ajout">
@@ -48,7 +48,7 @@
           </select>
           <button type="button" :disabled="!idMembreChoisi" @click="inscrire">Inscrire</button>
         </div>
-      </section>
+      </section> -->
 
       <p v-if="erreur" class="erreur">{{ erreur }}</p>
     </template>

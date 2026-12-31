@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
 import { ErreurMetier } from './pedagogie.js'
-// import { genererJeton, empreinte } from './sessions.js'
+import { genererJeton, empreinte } from './sessions.js'
+import { affecterNiveauParDefaut } from './niveauDefaut.js'
 
 // Membres ayant le rôle apprenant, avec leur niveau courant
 const SELECTION = `
@@ -46,55 +47,57 @@ export async function trouverApprenant(idMembre, client = pool) {
 // Pas de mot de passe : l'apprenant le définira par « mot de passe oublié ».
 // MODIFICATION : début (invitation : lien valable 7 jours, sans email)
 // Crée utilisateur, membre, rôle apprenant et lien d'invitation en une seule opération.
-// export async function creerApprenant(corps, idAdmin) {
-//   const client = await pool.connect()
-//   const jeton = genererJeton()
-//   try {
-//     await client.query('BEGIN')
+export async function creerApprenant(corps, idAdmin) {
+  const client = await pool.connect()
+  const jeton = genererJeton()
+  try {
+    await client.query('BEGIN')
 
-//     const utilisateur = await client.query(
-//       `INSERT INTO utilisateur (nom, prenom, email, telephone, date_naissance)
-//        VALUES ($1, $2, $3, $4, $5)
-//        RETURNING id`,
-//       [
-//         corps.nom.trim(),
-//         corps.prenom.trim(),
-//         corps.email?.trim().toLowerCase() || null,
-//         corps.telephone?.trim() || null,
-//         corps.date_naissance || null,
-//       ]
-//     )
-//     const idUtilisateur = utilisateur.rows[0].id
+    const utilisateur = await client.query(
+      `INSERT INTO utilisateur (nom, prenom, email, telephone, date_naissance)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id`,
+      [
+        corps.nom.trim(),
+        corps.prenom.trim(),
+        corps.email?.trim().toLowerCase() || null,
+        corps.telephone?.trim() || null,
+        corps.date_naissance || null,
+      ]
+    )
+    const idUtilisateur = utilisateur.rows[0].id
 
-//     const membre = await client.query(
-//       'INSERT INTO membre (id_utilisateur) VALUES ($1) RETURNING id',
-//       [idUtilisateur]
-//     )
+    const membre = await client.query(
+      'INSERT INTO membre (id_utilisateur) VALUES ($1) RETURNING id',
+      [idUtilisateur]
+    )
 
-//     await client.query(
-//       `INSERT INTO membre_role (id_membre, id_role, attribue_par)
-//        VALUES ($1, (SELECT id FROM role WHERE code = 'apprenant'), $2)`,
-//       [membre.rows[0].id, idAdmin]
-//     )
+    await client.query(
+      `INSERT INTO membre_role (id_membre, id_role, attribue_par)
+       VALUES ($1, (SELECT id FROM role WHERE code = 'apprenant'), $2)`,
+      [membre.rows[0].id, idAdmin]
+    )
 
-//     await client.query(
-//       `INSERT INTO reinitialisation_mot_de_passe (id_utilisateur, empreinte_jeton, expire_le)
-//        VALUES ($1, $2, NOW() + INTERVAL '7 days')`,
-//       [idUtilisateur, empreinte(jeton)]
-//     )
+    await affecterNiveauParDefaut(client, membre.rows[0].id)
 
-//     await client.query('COMMIT')
+    await client.query(
+      `INSERT INTO reinitialisation_mot_de_passe (id_utilisateur, empreinte_jeton, expire_le)
+       VALUES ($1, $2, NOW() + INTERVAL '7 days')`,
+      [idUtilisateur, empreinte(jeton)]
+    )
 
-//     const apprenant = await trouverApprenant(membre.rows[0].id)
-//     const origine = process.env.FRONT_URL ?? 'http://localhost:5173'
-//     return { ...apprenant, lienInvitation: `${origine}/reinitialiser?jeton=${jeton}` }
-//   } catch (err) {
-//     await client.query('ROLLBACK')
-//     throw err
-//   } finally {
-//     client.release()
-//   }
-// }
+    await client.query('COMMIT')
+
+    const apprenant = await trouverApprenant(membre.rows[0].id)
+    const origine = process.env.FRONT_URL ?? 'http://localhost:5173'
+    return { ...apprenant, lienInvitation: `${origine}/reinitialiser?jeton=${jeton}` }
+  } catch (err) {
+    await client.query('ROLLBACK')
+    throw err
+  } finally {
+    client.release()
+  }
+}
 // // MODIFICATION : fin
 
 // Renvoie l'apprenant modifié, ou null si ce membre n'est pas un apprenant
